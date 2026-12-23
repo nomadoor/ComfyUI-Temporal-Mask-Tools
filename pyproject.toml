@@ -1,7 +1,7 @@
 [project]
 name = "temporal-mask-tools"
 description = "Temporal-mask cleaning tools for ComfyUI: union noisy frames to smooth flicker, then drop one-off specks so your mask sequences stay stable."
-version = "1.0.1"
+version = "1.0.2"
 license = {file = "LICENSE"} 
 # classifiers = [
 #     # For OS-independent nodes (works on all operating systems)
@@ -20,7 +20,9 @@ license = {file = "LICENSE"}
 #     "Environment :: GPU :: Apple Metal",    # Apple Metal support
 # ]
 
-dependencies = ["# Core numeric stack", "numpy>=1.24", "torch>=2.0", "# Image processing", "opencv-python>=4.8", "# Testing utilities", "pytest>=7.4", "pytest-mock>=3.11"]
+dependencies = [
+    "opencv-python-headless>=4.8,<5",
+]
 
 [project.urls]
 Repository = "https://github.com/nomadoor/ComfyUI-Temporal-Mask-Tools"
