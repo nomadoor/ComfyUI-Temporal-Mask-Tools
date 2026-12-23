@@ -24,6 +24,7 @@ Combines nearby frames in a temporal mask sequence to suppress flicker.
 | `radius` | INT | 2 | Temporal half-window size. |
 | `mode` | STRING | `"or"` | `"or"` keeps any active frame, `"majority"` uses the threshold. |
 | `threshold` | INT | 3 | Minimum active frames within the window when `mode="majority"`. |
+| `mask_threshold` | FLOAT | 0.0 | Pixels brighter than this count as mask. Raise it (e.g. `0.5`) to keep soft edges from growing. |
 
 
 ### Temporal Mask Remove Short Objects (`TemporalMaskRemoveShortObjects`)
@@ -34,6 +35,7 @@ Drops one-frame flicker or tiny specks by combining per-frame connected-componen
 | `mask_batch` | MASK | required | Supports `(H, W)`, `(frames, H, W)`, `(batch, frames, H, W)` tensors. |
 | `min_duration` | INT | 2 | Minimum consecutive frames required to keep a pixel active. |
 | `min_area_pixels` | INT | 10 | Connected components smaller than this pixel count are removed. |
+| `mask_threshold` | FLOAT | 0.0 | Pixels brighter than this count as mask. Raise it (e.g. `0.5`) to keep soft edges from growing. |
 
 
 ## Usage

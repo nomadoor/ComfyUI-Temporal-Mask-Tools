@@ -18,6 +18,7 @@ Combine nearby temporal mask frames using logical OR or majority voting to stabi
 | radius | INT | No | 2 | Frame range for merging |
 | mode | STRING | No | "or" | Merge mode ("or" / "majority") |
 | threshold | INT | No | 3 | Frame count threshold |
+| mask_threshold | FLOAT | No | 0.0 | Pixels brighter than this count as mask |
 | debug_output | BOOL | No | False | Output visualization mask |
 
 ## Outputs

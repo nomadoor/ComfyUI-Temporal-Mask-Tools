@@ -10,7 +10,7 @@ import cv2
 
 from comfy_api.latest import io
 
-from .mask_video import to_bool_video
+from .mask_video import mask_threshold_input, to_bool_video
 
 CATEGORY: Final[str] = "TemporalMask/Operations"
 
@@ -84,6 +84,7 @@ class TemporalMaskRemoveShortObjects(io.ComfyNode):
                     display_name="Min Area (pixels)",
                     tooltip="Connected components with fewer active pixels than this are removed.",
                 ),
+                mask_threshold_input(),
             ],
             outputs=[io.Mask.Output("mask_batch_out", display_name="Mask Batch")],
         )
@@ -94,6 +95,7 @@ class TemporalMaskRemoveShortObjects(io.ComfyNode):
         mask_batch: Tensor,
         min_duration: int,
         min_area_pixels: int,
+        mask_threshold: float = 0.0,
     ) -> io.NodeOutput:
-        kept = _prune_duration(_prune_area(to_bool_video(mask_batch), min_area_pixels), min_duration)
+        kept = _prune_duration(_prune_area(to_bool_video(mask_batch, mask_threshold), min_area_pixels), min_duration)
         return io.NodeOutput(kept.reshape(mask_batch.shape).to(mask_batch.dtype))

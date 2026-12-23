@@ -8,7 +8,7 @@ from torch import Tensor
 
 from comfy_api.latest import io
 
-from .mask_video import to_bool_video
+from .mask_video import mask_threshold_input, to_bool_video
 
 CATEGORY: Final[str] = "TemporalMask/Operations"
 
@@ -53,6 +53,7 @@ class TemporalMaskUnion(io.ComfyNode):
                     display_name="Threshold",
                     tooltip="Frames within the window that must be active when using majority mode.",
                 ),
+                mask_threshold_input(),
             ],
             outputs=[
                 io.Mask.Output("mask_batch_out", display_name="Mask Batch"),
@@ -66,8 +67,9 @@ class TemporalMaskUnion(io.ComfyNode):
         radius: int,
         mode: str,
         threshold: int,
+        mask_threshold: float = 0.0,
     ) -> io.NodeOutput:
-        mask_bool = to_bool_video(mask_batch)
+        mask_bool = to_bool_video(mask_batch, mask_threshold)
         batch, frames, height, width = mask_bool.shape
 
         mask_float = mask_bool.reshape(batch, frames, -1).transpose(1, 2).to(dtype=torch.float32)
