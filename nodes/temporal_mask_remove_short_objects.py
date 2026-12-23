@@ -1,7 +1,6 @@
 """Temporal Mask Remove Short Objects node for ComfyUI."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Final
 
 import numpy as np
@@ -11,56 +10,22 @@ import cv2
 
 from comfy_api.latest import io
 
+from .mask_video import to_bool_video
+
 CATEGORY: Final[str] = "TemporalMask/Operations"
 
 
-def _ensure_batch_time_shape(mask: Tensor) -> tuple[Tensor, tuple[int, ...]]:
-    original_shape = mask.shape
-    if mask.ndim == 2:
-        mask = mask.unsqueeze(0).unsqueeze(0)
-    elif mask.ndim == 3:
-        mask = mask.unsqueeze(0)
-    elif mask.ndim != 4:
-        raise ValueError("mask_batch must have 2, 3, or 4 dimensions")
-    return mask, original_shape
-
-
-def _restore_shape(mask: Tensor, original_shape: tuple[int, ...]) -> Tensor:
-    return mask.reshape(original_shape)
-
-
-def _prepare_mask(mask: Tensor) -> Tensor:
-    if mask.dtype == torch.bool:
-        return mask
-    if mask.dtype.is_floating_point:
-        return mask > 0.0
-    return mask != 0
-
-
-def _finalize_dtype(out_mask: Tensor, reference: Tensor) -> Tensor:
-    if reference.dtype == torch.bool:
-        return out_mask > 0.0
-    return out_mask.to(dtype=reference.dtype)
-
-
 def _filter_small_components(frame_bool: np.ndarray, min_area_pixels: int) -> np.ndarray:
-    if not frame_bool.any():
-        return frame_bool
-    if min_area_pixels <= 0:
-        return frame_bool
-
-    num_labels, labels, stats, _ = cv2.connectedComponentsWithStats(frame_bool.astype(np.uint8), connectivity=8)
-    output = np.zeros_like(frame_bool, dtype=bool)
-    for label in range(1, int(num_labels)):
-        if stats[label, cv2.CC_STAT_AREA] >= min_area_pixels:
-            output[labels == label] = True
-    return output
+    _, labels, stats, _ = cv2.connectedComponentsWithStats(frame_bool.astype(np.uint8), connectivity=8)
+    keep = stats[:, cv2.CC_STAT_AREA] >= min_area_pixels
+    keep[0] = False  # background
+    return keep[labels]
 
 
 def _prune_area(mask_bool: Tensor, min_area_pixels: int) -> Tensor:
     if min_area_pixels <= 0:
         return mask_bool
-    batch, frames, height, width = mask_bool.shape
+    batch, frames = mask_bool.shape[:2]
     mask_np = mask_bool.cpu().numpy()
     result = np.zeros_like(mask_np, dtype=bool)
     for b in range(batch):
@@ -91,8 +56,6 @@ def _prune_duration(mask_bool: Tensor, min_duration: int) -> Tensor:
 
 class TemporalMaskRemoveShortObjects(io.ComfyNode):
     """Remove temporal mask activations that are too short or too small."""
-
-    RELATIVE_PYTHON_MODULE: Final[str] = "nodes"
 
     @classmethod
     def define_schema(cls) -> io.Schema:
@@ -126,34 +89,11 @@ class TemporalMaskRemoveShortObjects(io.ComfyNode):
         )
 
     @classmethod
-    def validate_inputs(
-        cls,
-        min_duration: int,
-        min_area_pixels: int,
-        **_: dict,
-    ) -> bool | str:
-        if min_duration < 1:
-            return "min_duration must be at least 1"
-        if min_area_pixels < 0:
-            return "min_area_pixels must be non-negative"
-        return True
-
-    @classmethod
     def execute(
         cls,
         mask_batch: Tensor,
         min_duration: int,
         min_area_pixels: int,
     ) -> io.NodeOutput:
-        mask_norm, orig_shape = _ensure_batch_time_shape(mask_batch)
-        mask_bool = _prepare_mask(mask_norm)
-
-        area_filtered = _prune_area(mask_bool, min_area_pixels)
-        duration_filtered = _prune_duration(area_filtered, min_duration)
-
-        result = _finalize_dtype(duration_filtered, mask_norm)
-        result = _restore_shape(result, orig_shape)
-
-        return io.NodeOutput(result)
-
-
+        kept = _prune_duration(_prune_area(to_bool_video(mask_batch), min_area_pixels), min_duration)
+        return io.NodeOutput(kept.reshape(mask_batch.shape).to(mask_batch.dtype))

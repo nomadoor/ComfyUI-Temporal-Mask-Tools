@@ -39,5 +39,4 @@ Drops one-frame flicker or tiny specks by combining per-frame connected-componen
 ## Usage
 1. Clone into `ComfyUI/custom_nodes` and restart ComfyUI.
 2. Drop the desired node into your graph and connect it to a mask sequence batch.
-3. Optional: enable node-level `debug_output` (when available) while tuning parameters.
 

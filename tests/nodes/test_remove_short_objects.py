@@ -1,12 +1,6 @@
-import pytest
 import torch
 
-from comfy_api.latest import io  # required for node registration
-
-pytest.importorskip("numpy")
-pytest.importorskip("cv2")
-
-from nodes.temporal_mask_remove_short_objects import TemporalMaskRemoveShortObjects
+from temporal_mask_tools.nodes.temporal_mask_remove_short_objects import TemporalMaskRemoveShortObjects
 
 
 def _stack(*frames):
@@ -25,7 +19,7 @@ def test_single_frame_flicker_is_removed():
         mask_batch=mask,
         min_duration=2,
         min_area_pixels=0,
-    ).mask_batch_out
+    ).result[0]
 
     assert output.sum() == 0
 
@@ -42,7 +36,7 @@ def test_large_object_survives_filters():
         mask_batch=mask,
         min_duration=2,
         min_area_pixels=1,
-    ).mask_batch_out
+    ).result[0]
 
     assert torch.allclose(output[1], mask[1])
     assert torch.allclose(output[2], mask[2])
@@ -60,8 +54,14 @@ def test_small_connected_component_removed():
         mask_batch=mask,
         min_duration=1,
         min_area_pixels=5,
-    ).mask_batch_out
+    ).result[0]
 
     assert output.sum() == 0
 
 
+def test_large_component_is_kept_next_to_a_small_one():
+    mask = _stack([[1, 1, 1, 0, 1]])
+
+    output = TemporalMaskRemoveShortObjects.execute(mask_batch=mask, min_duration=1, min_area_pixels=2).result[0]
+
+    assert output.tolist() == [[[1, 1, 1, 0, 0]]]
