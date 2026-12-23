@@ -22,6 +22,7 @@ This node provides a fast, GPU-optional filtering stage to remove such outliers.
 | mask_batch | MASK | Yes |  | Input temporal mask sequence |
 | min_duration | INT | No | 2 | Minimum number of consecutive active frames to keep |
 | min_area_pixels | INT | No | 10 | Minimum connected-component area (pixels) to keep |
+| mask_threshold | FLOAT | No | 0.0 | Pixels brighter than this count as mask |
 
 ## Outputs
 | Name | Type | Description |
