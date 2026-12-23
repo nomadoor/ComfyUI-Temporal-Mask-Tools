@@ -78,6 +78,6 @@ class TemporalMaskUnion(io.ComfyNode):
             # Windows at the ends of the clip hold fewer frames; asking them for more than they hold would always erase the ends.
             index = torch.arange(frames, device=mask_float.device)
             in_clip = (index + radius).clamp(max=frames - 1) - (index - radius).clamp(min=0) + 1
-            merged = windows.sum(dim=3) >= in_clip.clamp(max=threshold)
+            merged = windows.sum(dim=3) >= in_clip.clamp(max=max(1, threshold))
 
         return io.NodeOutput(merged.transpose(1, 2).reshape(mask_batch.shape).to(mask_batch.dtype))

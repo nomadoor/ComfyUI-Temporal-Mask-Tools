@@ -25,3 +25,7 @@ def test_majority_keeps_a_solid_mask_at_the_ends_of_the_clip():
 @pytest.mark.parametrize("shape", [(4, 5), (3, 4, 5), (2, 3, 4, 5)])
 def test_shape_is_preserved(shape):
     assert TemporalMaskUnion.execute(mask_batch=torch.ones(shape), radius=2, mode="or", threshold=3).result[0].shape == shape
+
+
+def test_majority_with_a_linked_threshold_of_zero_keeps_an_empty_mask_empty():
+    assert _union([0] * 5, 1, "majority", 0) == [0] * 5
